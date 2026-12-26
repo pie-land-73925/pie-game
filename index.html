@@ -69,7 +69,7 @@ const art={
  bowl:['..hhhh..','.hhhhhh.','hhhhhhhh','hsessesh','.ssssss.','..cwwc..','.ccwwcc.','..c..c..']};
 const C=[
  {n:'3センチ',a:'bob',h:'#4a2c20',c:'#ff7aa8',hp:4,max:2,info:'ハート♥が4つ（ほかの人より1つ多い）'},
- {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが1.5倍速い。ただし操作すると移動も投げる向きも上下左右が逆'},
+ {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが1.5倍速い'},
  {n:'3メートル',a:'long',h:'#7a4a2c',c:'#35b36b',hp:3,max:3,info:'パイを3個まで持てる（ほかの人より1個多い）'},
  {n:'中2',a:'short',h:'#222',c:'#555b66',hp:3,max:1,info:'当てるとハートを2つ削る。ただしパイは1個まで'},
  {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'2回に1回、水色のパイが壁で1度だけ跳ね返る。戻ってきたパイは自分にも当たる'}];
@@ -88,7 +88,7 @@ function move(p,d){const x=p.x+D[d][0],y=p.y+D[d][1];
 function shoot(p,d){if(!on||p.hp<=0||p.stun>0||!p.ammo)return;p.ammo--;p.thrown++;
  const bounce=p.k==4&&p.thrown%2==0;
  pies.push({x:p.x,y:p.y,d,o:p.k,t:0,iv:p.k==1?.2/1.5:(p.k==3||bounce)?.18:.2,bounce,blue:bounce,self:false})}
-function input(fn,d){if(!on)return;fn(P[me],me==1?3-d:d);draw()}
+function input(fn,d){if(!on)return;fn(P[me],d);draw()}
 function danger(p,x,y,list){return list.some(b=>{const c={...b};
  for(let i=0;i<6;i++){if(c.x==x&&c.y==y&&(c.o!=p.k||c.self))return true;if(!step(c))break}return false})}
 function dodge(p){
@@ -137,7 +137,7 @@ function draw(){
   if(b.blue){dot(x,y,18,'#7fe0ff')}
   pie(x,y,11,b.blue?'#0096c7':null)}
  const p=P[me];
- $('hud').innerHTML=`経過${Math.floor(time)}秒　${p.n}：パイ${p.ammo}/${p.max}<br>${me==1?'操作が上下左右逆！':me==4&&p.thrown%2?'次は跳ね返るパイ':''}`}
+ $('hud').innerHTML=`経過${Math.floor(time)}秒　${p.n}：パイ${p.ammo}/${p.max}<br>${me==4&&p.thrown%2?'次は跳ね返るパイ':''}`}
 function end(){on=false;clearInterval(timer);
  const key=p=>p.hp>0?1e9+p.hp*100+p.score:p.out,no=p=>1+P.filter(q=>key(q)>key(p)).length;
  g.fillStyle='rgba(32,22,56,.93)';g.fillRect(0,0,450,450);g.textAlign='left';g.font='bold 26px sans-serif';g.fillStyle='#ffd23f';g.fillText('順位表',40,60);
