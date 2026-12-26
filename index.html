@@ -51,6 +51,8 @@ canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:m
 ・当てられると1秒動けない。<b>停止中は当たってもハートは減らない</b>（パイは消える）</div>
 <div style="text-align:left;margin-top:10px"><b>パイと目印</b><div style="display:flex;align-items:center;gap:8px;margin:4px 0"><svg width="70" height="48" viewBox="0 0 70 48" style="flex:none" aria-hidden="true"><rect x="31" y="24" width="22" height="8" fill="#c98a3c"/><rect x="33" y="18" width="18" height="8" fill="#fffdf0"/><rect x="40" y="13" width="5" height="5" fill="#e8345a"/></svg><div><b>ふつうのパイ</b>：ハートが1つ減る</div></div><div style="display:flex;align-items:center;gap:8px;margin:4px 0"><svg width="70" height="48" viewBox="0 0 70 48" style="flex:none" aria-hidden="true"><circle cx="8" cy="24" r="5" fill="#e8321e"/><circle cx="19" cy="24" r="8" fill="#ff7a1a"/><circle cx="32" cy="24" r="14" fill="#ff9d1f"/><circle cx="40" cy="24" r="12" fill="#ffe14d"/><rect x="31" y="24" width="22" height="8" fill="#c98a3c"/><rect x="33" y="18" width="18" height="8" fill="#fffdf0"/><rect x="40" y="13" width="5" height="5" fill="#e8345a"/></svg><div><b>火の玉（親分）</b>：速い剛速球。ハートが1つ減る</div></div><div style="display:flex;align-items:center;gap:8px;margin:4px 0"><svg width="70" height="48" viewBox="0 0 70 48" style="flex:none" aria-hidden="true"><circle cx="42" cy="24" r="23" fill="#e53935"/><circle cx="42" cy="24" r="21" fill="#fb8c00"/><circle cx="42" cy="24" r="19" fill="#fdd835"/><circle cx="42" cy="24" r="17" fill="#43a047"/><circle cx="42" cy="24" r="15" fill="#1e88e5"/><circle cx="42" cy="24" r="13" fill="#8e24aa"/><rect x="31" y="24" width="22" height="8" fill="#c98a3c"/><rect x="33" y="18" width="18" height="8" fill="#fffdf0"/><rect x="40" y="13" width="5" height="5" fill="#e8345a"/></svg><div><b>虹のパイ（中2）</b>：ハートが<b>2つ</b>減る</div></div><div style="display:flex;align-items:center;gap:8px;margin:4px 0"><svg width="70" height="48" viewBox="0 0 70 48" style="flex:none" aria-hidden="true"><circle cx="42" cy="24" r="18" fill="#7fe0ff"/><rect x="31" y="24" width="22" height="8" fill="#0096c7"/><rect x="33" y="18" width="18" height="8" fill="#fffdf0"/><rect x="40" y="13" width="5" height="5" fill="#e8345a"/></svg><div><b>巨大パイ（黒豚）</b>：2×2の4マス分。当たるとハートが1つ減る</div></div><div style="display:flex;align-items:center;gap:8px;margin:4px 0"><svg width="70" height="48" viewBox="0 0 70 48" style="flex:none" aria-hidden="true"><text x="35" y="31" text-anchor="middle" font-size="22" fill="#e0004d" stroke="#fff" stroke-width="3" paint-order="stroke">♥♥♥</text></svg><div><b>ハート</b>：残りの体力</div></div><div style="display:flex;align-items:center;gap:8px;margin:4px 0"><svg width="70" height="48" viewBox="0 0 70 48" style="flex:none" aria-hidden="true"><rect x="18" y="6" width="36" height="36" fill="#ffd23f"/><rect x="25" y="24" width="22" height="8" fill="#c98a3c"/><rect x="27" y="18" width="18" height="8" fill="#fffdf0"/><rect x="34" y="13" width="5" height="5" fill="#e8345a"/></svg><div><b>補給マス</b>：踏むとパイが上限まで増える</div></div></div>
 <p id="modes"><button type="button" data-d="">5人サバイバル</button> <button type="button" data-d="1">タイマン</button></p>
+<div id="online" style="margin:8px 0">名前 <input id="name" maxlength="12" size="12" style="font:inherit"> <button type="button" id="search" style="display:inline-block;width:auto;border:0;background:#e8557f;color:#fff;text-align:center">オンラインで募集</button><small>名前は相手に見えます。本名は入れないでね</small></div>
+<p id="net" style="font-weight:bold"></p><button type="button" id="cancel" hidden style="display:block;width:auto;margin:auto;border:0">募集・対戦をやめる</button>
 <p><b>操作する人を選ぶとスタート</b>（<span id="who" style="display:inline">残りの4人はCPU</span>）</p></div>
 <div id="game" hidden>
 <div id="hud"></div>
@@ -75,26 +77,26 @@ const C=[
  {n:'中2',a:'short',h:'#222',c:'#555b66',hp:3,max:1,info:'当てるとハートを2つ削る。ただしパイは1個まで'},
  {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'3回に1回、4マス分（2×2）の巨大パイを投げる。ただし体が横2マス分で当たりやすい'}];
 const SP=[[4,4],[2,2],[6,2],[2,6],[6,6]],isSP=(x,y)=>SP.some(s=>s[0]==x&&s[1]==y);
-let fx=[],P=[],pies=[],me=0,time=0,on=false,timer;
+let net=null,fx=[],P=[],pies=[],me=0,time=0,on=false,timer;
 const W=p=>p.k==4?2:1,body=(p,x=p.x,y=p.y)=>W(p)==2?[[x,y],[x+1,y]]:[[x,y]];
 const at=(x,y)=>P.find(p=>p.hp>0&&p.y==y&&x>=p.x&&x<p.x+W(p));
 let duel=false;
-function start(i){const types=duel?[i,Math.random()*5|0]:[0,1,2,3,4];me=duel?0:i;const homes=duel?[[4,0]]:[[0,0],[8,0],[0,8],[8,8]];
- P=types.map((k,id)=>{const c=C[k],[x,y]=id==me?[4,8]:homes.shift();return{...c,n:duel&&id&&k==i?c.n+'②':c.n,id,k,x:k==4?Math.min(x,7):x,y,ammo:0,score:0,stun:0,wait:.6,thrown:0,out:0}});
+function start(i,g){const two=g!=null,types=two?(duel?[i,g]:[i,g,...[0,1,2,3,4].filter(k=>k!=i&&k!=g).slice(0,3)]):duel?[i,Math.random()*5|0]:[0,1,2,3,4];me=two||duel?0:i;const homes=duel?[[4,0]]:[[0,0],[8,0],[0,8],[8,8]];
+ P=types.map((k,id)=>{const c=C[k],[x,y]=id==me?[4,8]:homes.shift();return{...c,n:(duel||two)&&id&&k==i?c.n+'②':c.n,id,k,x:k==4?Math.min(x,7):x,y,ammo:0,score:0,stun:0,wait:.6,thrown:0,out:0}});
  pies=[];fx=[];time=0;on=true;$('select').hidden=true;$('game').hidden=false;$('again').hidden=true;$('share').hidden=true;
  clearInterval(timer);timer=setInterval(tick,20);draw()}
-C.forEach((c,i)=>{const b=document.createElement('button');b.style.borderColor=c.c;b.innerHTML=`${c.n}　<span style="display:inline;color:#e0004d">${'♥'.repeat(c.hp)}</span>　パイ${'●'.repeat(c.max)}<small>${c.info}</small>`;b.onclick=()=>start(i);$('select').append(b)});
+C.forEach((c,i)=>{const b=document.createElement('button');b.style.borderColor=c.c;b.innerHTML=`${c.n}　<span style="display:inline;color:#e0004d">${'♥'.repeat(c.hp)}</span>　パイ${'●'.repeat(c.max)}<small>${c.info}</small>`;b.onclick=()=>choose(i);$('select').append(b)});
 const mode=d=>{duel=d;for(const b of $('modes').children){b.style.cssText='display:inline-block;width:auto;border:0;padding:10px 16px;margin:0;'+(!!b.dataset.d==d?'':'opacity:.4')}
  $('who').textContent=d?'相手はCPU。5人からランダム':'残りの4人はCPU'};
-for(const b of $('modes').children)b.onclick=()=>mode(!!b.dataset.d);mode(false);
-$('again').onclick=()=>{$('game').hidden=true;$('select').hidden=false};
+for(const b of $('modes').children)b.onclick=()=>{leave();mode(!!b.dataset.d)};mode(false);
+$('again').onclick=()=>{leave();$('game').hidden=true;$('select').hidden=false};
 function move(p,d){const x=p.x+D[d][0],y=p.y+D[d][1];
  if(!on||p.hp<=0||p.stun>0||x<0||y<0||x+W(p)>9||y>8||body(p,x,y).some(([a,b])=>at(a,b)&&at(a,b)!==p))return;
  p.x=x;p.y=y;if(body(p).some(([a,b])=>isSP(a,b)))p.ammo=p.max}
 function shoot(p,d){if(!on||p.hp<=0||p.stun>0||!p.ammo)return;p.ammo--;p.thrown++;
  const big=p.k==4&&p.thrown%3==0,side=(d==0||d==3?p.x:p.y)<8?1:-1;
  pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.id,t:0,iv:p.k==1?.2/2.5:(p.k==3||big)?.18:.2,big,side})}
-function input(fn,d){if(!on)return;fn(P[me],d);draw()}
+function input(fn,d){if(!on)return;if(net&&!net.host){net.ref.child('i').push((fn===move?'m':'s')+d);return}fn(P[me],d);draw()}
 function danger(p,x,y,list){return list.some(b=>{const c={...b};
  for(let i=0;i<6;i++){if(c.o!=p.id&&cells(c).some(q=>q[0]==x&&q[1]==y))return true;if(!step(c))break}return false})}
 function dodge(p){
@@ -128,9 +130,9 @@ function tick(){
  fx=fx.filter(f=>(f.t+=.02)<(f.out?.8:.5));
  for(const p of P)for(const [k,v] of [['rx','x'],['ry','y']]){p[k]??=p[v];p[k]+=Math.max(-.2,Math.min(.2,p[v]-p[k]))}
  pies=pies.filter(b=>{b.t+=.02;if(b.t>=b.iv){b.t-=b.iv;if(!step(b))return false}return !hit(b)});
- for(const p of P){p.stun-=.02;p.react=(p.react||0)-.02;if(p.id!=me&&p.hp>0&&p.stun<=0){if(p.react<=0&&dodge(p))p.react=.16;if((p.wait-=.02)<=0){p.wait=.26+Math.random()*.14;cpu(p)}}}
+ for(const p of P){p.stun-=.02;p.react=(p.react||0)-.02;if(p.id!=me&&!p.human&&p.hp>0&&p.stun<=0){if(p.react<=0&&dodge(p))p.react=.16;if((p.wait-=.02)<=0){p.wait=.26+Math.random()*.14;cpu(p)}}}
  draw();
- if(P[me].hp<=0||P.filter(p=>p.hp>0).length<2){if(!fx.some(f=>f.out))end()}}
+ if((net?!P.some(p=>p.human&&p.hp>0):P[me].hp<=0)||P.filter(p=>p.hp>0).length<2){if(!fx.some(f=>f.out))end()}}
 function pie(x,y,r,base){g.fillStyle=base||'#c98a3c';g.fillRect(x-r,y,r*2,r*.7);g.fillStyle='#fffdf0';g.fillRect(x-r*.8,y-r*.6,r*1.6,r*.7);g.fillStyle='#e8345a';g.fillRect(x-r*.2,y-r,r*.4,r*.4)}
 function draw(){
  for(let x=0;x<9;x++)for(let y=0;y<9;y++){g.fillStyle=isSP(x,y)?'#ffd23f':(x+y)%2?'#bfe8a8':'#d3f2bd';g.fillRect(x*S,y*S,S,S)}
@@ -141,7 +143,7 @@ function draw(){
   art[p.a].forEach((row,j)=>[...row].forEach((ch,i)=>{if(col[ch]){g.fillStyle=col[ch];g.fillRect(X+i*px,Y+j*4,px,4)}}));
   if(p.stun>0){g.fillStyle='#fffdf0';g.fillRect(X+2,Y+6,26,14);g.fillRect(X+8,Y+18,8,9)}
   g.font='bold 15px sans-serif';g.lineWidth=3;g.strokeStyle='#fff';g.strokeText('♥'.repeat(p.hp),mid,(p.ry??p.y)*S+13);g.fillStyle='#e0004d';g.fillText('♥'.repeat(p.hp),mid,(p.ry??p.y)*S+13);g.font='bold 11px sans-serif';
-  g.font='bold 13px sans-serif';g.fillStyle='#222';g.fillText(p.n+' '+'●'.repeat(p.ammo),mid,(p.ry??p.y)*S+48,w*S)}
+  g.font='bold 13px sans-serif';g.fillStyle='#222';g.fillText((p.u||p.n)+' '+'●'.repeat(p.ammo),mid,(p.ry??p.y)*S+48,w*S)}
  for(const b of pies){const [dx,dy]=D[b.d],f=Math.min(1,b.t/b.iv),x=(b.x+dx*f)*S+25,y=(b.y+dy*f)*S+25;
   const dot=(px,py,q,c)=>{g.fillStyle=c;g.beginPath();g.arc(px,py,q,0,7);g.fill()};
   if(P[b.o].k==1){[['#e8321e',34,8],['#ff7a1a',22,11],['#ff9d1f',8,19],['#ffe14d',2,15]].forEach(([c,k,q])=>dot(x-dx*k,y-dy*k,q,c))}
@@ -158,7 +160,7 @@ function draw(){
 function end(){on=false;clearInterval(timer);
  const key=p=>p.hp>0?1e9+p.hp*100+p.score:p.out,no=p=>1+P.filter(q=>key(q)>key(p)).length;
  g.fillStyle='rgba(32,22,56,.93)';g.fillRect(0,0,450,450);g.textAlign='left';g.font='bold 26px sans-serif';g.fillStyle='#ffd23f';g.fillText('順位表',40,60);
- [...P].sort((a,b)=>key(b)-key(a)).forEach((p,i)=>{const y=125+i*62;g.fillStyle=p.id==me?'#ffd23f':'#fff';g.font='bold 26px sans-serif';g.fillText(no(p)+'位',40,y);g.fillText(p.n,120,y);g.font='18px sans-serif';g.fillText((p.hp>0?'生存 '+'♥'.repeat(p.hp):'退場')+'　命中'+p.score,265,y)});
+ [...P].sort((a,b)=>key(b)-key(a)).forEach((p,i)=>{const y=125+i*62;g.fillStyle=p.id==me?'#ffd23f':'#fff';g.font='bold 26px sans-serif';g.fillText(no(p)+'位',40,y);g.fillText(p.u?p.u+'（'+p.n+'）':p.n,120,y,135);g.font='18px sans-serif';g.fillText((p.hp>0?'生存 '+'♥'.repeat(p.hp):'退場')+'　命中'+p.score,265,y)});
  $('hud').textContent='結果';
  $('share').href='https://x.com/intent/post?text='+encodeURIComponent(`与田ランドのパイ投げ${duel?'タイマン':''}、${P[me].n}で${no(P[me])}位でした🥧 #与田ランドパイ投げ\n${location.href.split(/[?#]/)[0]}`);
  $('share').hidden=false;$('again').hidden=false}
@@ -171,6 +173,60 @@ onkeydown=e=>{const m=['ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].indexOf(e
  if(!on)return;if(m>=0){e.preventDefault();input(move,m)}if(t>=0)input(shoot,t)};
 const fit=()=>document.documentElement.style.setProperty('--h',innerHeight+'px');
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const cfg={apiKey:"AIzaSyBAh8Jo5w2c1lEz23-sL_snTH6btuOrels",authDomain:"pie-game-2e59d.firebaseapp.com",databaseURL:"https://pie-game-2e59d-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"pie-game-2e59d",appId:"1:367013119236:web:beecd3231675c0cba2bc51"};
+const say=t=>$('net').textContent=t;
+$('name').value='Nogi'+(1000+Math.random()*9000|0);
+let db,uid;
+async function connect(){
+ if(!db){firebase.initializeApp(cfg);await firebase.auth().setPersistence('none');uid=(await firebase.auth().signInAnonymously()).user.uid;db=firebase.database()}}
+function leave(){if(!net)return;const n=net;net=null;clearInterval(n.timer);
+ n.ref.off();n.ref.child('i').off();n.ref.onDisconnect().cancel();n.ref.remove().catch(()=>{});
+ if(n.wait){n.wait.onDisconnect().cancel();if(!n.paired)n.wait.remove().catch(()=>{})}
+ $('online').hidden=false;$('cancel').hidden=true;say('')}
+async function search(){
+ leave();$('online').hidden=true;say('接続中…');
+ try{
+  await connect();const mode=duel?'duel':'five',wait=db.ref('wait/'+mode),mine=db.ref('rooms').push(),name=$('name').value.trim().slice(0,12)||'Nogi';
+  await mine.set({host:uid});let taken;
+  await wait.transaction(c=>{if(c===null){taken=null;return{room:mine.key,uid}}taken=c;return null},undefined,false);
+  if(!taken){net={host:true,ref:mine,wait,name,mode};wait.onDisconnect().remove()}
+  else{await mine.remove();const ref=db.ref('rooms/'+taken.room);
+   try{await ref.child('guest').set(uid)}catch(e){return search()}
+   net={host:false,ref,name,mode,paired:true}}
+  $('cancel').hidden=false;say('対戦相手を募集中…（この画面のまま待ってね）');
+  const n=net;n.ref.onDisconnect().remove();n.ref.child('n/'+(n.host?'h':'g')).set(name);
+  n.ref.on('value',s=>room(n,s.val()))
+ }catch(e){leave();say('接続できませんでした。時間をおいて試してください（'+(e.code||e.message)+'）')}}
+function room(n,v){
+ if(net!==n)return;
+ if(!v){const playing=on;leave();if(playing){on=false;clearInterval(timer);$('again').hidden=false;$('hud').textContent='相手が退出しました'}else if(!$('select').hidden)say('相手が退出しました');return}
+ if(!v.guest||!v.n||!v.n.h||!v.n.g)return;
+ n.paired=true;n.names=[v.n.h,v.n.g];const c=v.c||{};
+ if(!n.started){say(`${n.names[n.host?1:0]} とマッチ！ 下からキャラを選んでね`+(c[n.host?'h':'g']!=null?'（相手を待っています）':''));
+  if(c.h!=null&&c.g!=null)begin(n,c.h,c.g)}
+ else if(!n.host&&v.s)apply(JSON.parse(v.s))}
+function begin(n,h,g){
+ n.started=true;duel=n.mode=='duel';start(h,g);P[0].human=P[1].human=true;P[0].u=n.names[0];P[1].u=n.names[1];
+ if(n.host){n.ref.child('i').on('child_added',s=>{const a=s.val();s.ref.remove();if(on&&net===n&&a){(a[0]=='m'?move:shoot)(P[1],+a[1]);draw()}});
+  n.timer=setInterval(()=>{if(on)send()},100);send()}
+ else{clearInterval(timer);me=1;
+  timer=setInterval(()=>{for(const p of P)for(const [k,v] of [['rx','x'],['ry','y']]){p[k]??=p[v];p[k]+=Math.max(-.2,Math.min(.2,p[v]-p[k]))}
+   for(const b of pies)b.t+=.02;for(const f of fx)f.t=Math.min(f.t+.02,f.out?.8:.5);draw()},20)}}
+function send(over){if(!net||!net.host)return;
+ net.ref.child('s').set(JSON.stringify({p:P.map(p=>[p.x,p.y,p.hp,p.ammo,p.stun,p.score,p.thrown,p.out]),b:pies.map(b=>[b.x,b.y,b.d,b.o,b.t,b.iv,b.big?1:0,b.side]),f:fx,t:time,o:over?1:0})).catch(()=>{})}
+function apply(s){if(!on)return;
+ s.p.forEach((a,i)=>{const p=P[i];[p.x,p.y,p.hp,p.ammo,p.stun,p.score,p.thrown,p.out]=a});
+ pies=s.b.map(([x,y,d,o,t,iv,big,side])=>({x,y,d,o,t,iv,big,side}));fx=s.f;time=s.t;
+ if(s.o){fx=[];draw();end()}}
+const end0=end;end=()=>{end0();if(net&&net.host){clearInterval(net.timer);send(1)}};
+function choose(i){if(net&&net.paired){if(!net.started)net.ref.child('c/'+(net.host?'h':'g')).set(i)}else{leave();start(i)}}
+$('search').onclick=()=>typeof firebase=='undefined'?say('通信の部品を読み込めませんでした'):search();
+$('cancel').onclick=leave;
 </script>
 </body>
 </html>
