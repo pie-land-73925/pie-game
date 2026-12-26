@@ -69,7 +69,7 @@ const art={
  bowl:['..hhhh..','.hhhhhh.','hhhhhhhh','hsessesh','.ssssss.','..cwwc..','.ccwwcc.','..c..c..']};
 const C=[
  {n:'3センチ',a:'bob',h:'#4a2c20',c:'#ff7aa8',hp:4,max:2,info:'ハート♥が4つ（ほかの人より1つ多い）'},
- {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが1.5倍速い'},
+ {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが2.5倍速い'},
  {n:'3メートル',a:'long',h:'#7a4a2c',c:'#35b36b',hp:3,max:3,info:'パイを3個まで持てる（ほかの人より1個多い）'},
  {n:'中2',a:'short',h:'#222',c:'#555b66',hp:3,max:1,info:'当てるとハートを2つ削る。ただしパイは1個まで'},
  {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'3回に1回、4マス分（2×2）の巨大パイを投げる。ただし体が横2マス分で当たりやすい'}];
@@ -88,12 +88,12 @@ function move(p,d){const x=p.x+D[d][0],y=p.y+D[d][1];
  p.x=x;p.y=y;if(body(p).some(([a,b])=>isSP(a,b)))p.ammo=p.max}
 function shoot(p,d){if(!on||p.hp<=0||p.stun>0||!p.ammo)return;p.ammo--;p.thrown++;
  const big=p.k==4&&p.thrown%3==0,side=(d==0||d==3?p.x:p.y)<8?1:-1;
- pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.k,t:0,iv:p.k==1?.2/1.5:(p.k==3||big)?.18:.2,big,side})}
+ pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.k,t:0,iv:p.k==1?.2/2.5:(p.k==3||big)?.18:.2,big,side})}
 function input(fn,d){if(!on)return;fn(P[me],d);draw()}
 function danger(p,x,y,list){return list.some(b=>{const c={...b};
  for(let i=0;i<6;i++){if(c.o!=p.k&&cells(c).some(q=>q[0]==x&&q[1]==y))return true;if(!step(c))break}return false})}
 function dodge(p){
- const seen=pies.filter(b=>{b.seen??={};return b.seen[p.k]??=Math.random()<.85});
+ const seen=pies.filter(b=>{b.seen??={};return b.seen[p.k]??=Math.random()<.7});
  const risk=(x,y)=>body(p,x,y).some(([a,b])=>danger(p,a,b,seen));
  if(!risk(p.x,p.y))return false;
  const safe=[0,1,2,3].filter(d=>{const x=p.x+D[d][0],y=p.y+D[d][1];return x>=0&&y>=0&&x+W(p)<=9&&y<9&&body(p,x,y).every(([a,b])=>!at(a,b)||at(a,b)===p)&&!risk(x,y)});
