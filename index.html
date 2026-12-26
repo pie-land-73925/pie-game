@@ -72,40 +72,43 @@ const C=[
  {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが1.5倍速い'},
  {n:'3メートル',a:'long',h:'#7a4a2c',c:'#35b36b',hp:3,max:3,info:'パイを3個まで持てる（ほかの人より1個多い）'},
  {n:'中2',a:'short',h:'#222',c:'#555b66',hp:3,max:1,info:'当てるとハートを2つ削る。ただしパイは1個まで'},
- {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'2回に1回、4マス分（2×2）の巨大パイを投げる'}];
+ {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'3回に1回、4マス分（2×2）の巨大パイを投げる。ただし体が横2マス分で当たりやすい'}];
 const SP=[[4,4],[2,2],[6,2],[2,6],[6,6]],isSP=(x,y)=>SP.some(s=>s[0]==x&&s[1]==y);
 let P=[],pies=[],me=0,time=0,on=false,timer;
-const at=(x,y)=>P.find(p=>p.hp>0&&p.x==x&&p.y==y);
+const W=p=>p.k==4?2:1,body=(p,x=p.x,y=p.y)=>W(p)==2?[[x,y],[x+1,y]]:[[x,y]];
+const at=(x,y)=>P.find(p=>p.hp>0&&p.y==y&&x>=p.x&&x<p.x+W(p));
 function start(i){me=i;const homes=[[0,0],[8,0],[0,8],[8,8]];
- P=C.map((c,k)=>{const [x,y]=k==i?[4,8]:homes.shift();return{...c,k,x,y,ammo:0,score:0,stun:0,wait:.6,thrown:0,out:0}});
+ P=C.map((c,k)=>{const [x,y]=k==i?[4,8]:homes.shift();return{...c,k,x:k==4?Math.min(x,7):x,y,ammo:0,score:0,stun:0,wait:.6,thrown:0,out:0}});
  pies=[];time=0;on=true;$('select').hidden=true;$('game').hidden=false;$('again').hidden=true;$('share').hidden=true;
  clearInterval(timer);timer=setInterval(tick,20);draw()}
-C.forEach((c,i)=>{const b=document.createElement('button');b.style.borderColor=c.c;b.innerHTML=`${c.n}<small>${c.info}</small>`;b.onclick=()=>start(i);$('select').append(b)});
+C.forEach((c,i)=>{const b=document.createElement('button');b.style.borderColor=c.c;b.innerHTML=`${c.n}　<span style="display:inline;color:#e0004d">${'♥'.repeat(c.hp)}</span>　パイ${'●'.repeat(c.max)}<small>${c.info}</small>`;b.onclick=()=>start(i);$('select').append(b)});
 $('again').onclick=()=>{$('game').hidden=true;$('select').hidden=false};
 function move(p,d){const x=p.x+D[d][0],y=p.y+D[d][1];
- if(!on||p.hp<=0||p.stun>0||x<0||y<0||x>8||y>8||at(x,y))return;
- p.x=x;p.y=y;if(isSP(x,y))p.ammo=p.max}
+ if(!on||p.hp<=0||p.stun>0||x<0||y<0||x+W(p)>9||y>8||body(p,x,y).some(([a,b])=>at(a,b)&&at(a,b)!==p))return;
+ p.x=x;p.y=y;if(body(p).some(([a,b])=>isSP(a,b)))p.ammo=p.max}
 function shoot(p,d){if(!on||p.hp<=0||p.stun>0||!p.ammo)return;p.ammo--;p.thrown++;
- const big=p.k==4&&p.thrown%2==0,side=(d==0||d==3?p.x:p.y)<8?1:-1;
- pies.push({x:p.x,y:p.y,d,o:p.k,t:0,iv:p.k==1?.2/1.5:(p.k==3||big)?.18:.2,big,side})}
+ const big=p.k==4&&p.thrown%3==0,side=(d==0||d==3?p.x:p.y)<8?1:-1;
+ pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.k,t:0,iv:p.k==1?.2/1.5:(p.k==3||big)?.18:.2,big,side})}
 function input(fn,d){if(!on)return;fn(P[me],d);draw()}
 function danger(p,x,y,list){return list.some(b=>{const c={...b};
  for(let i=0;i<6;i++){if(c.o!=p.k&&cells(c).some(q=>q[0]==x&&q[1]==y))return true;if(!step(c))break}return false})}
 function dodge(p){
  const seen=pies.filter(b=>{b.seen??={};return b.seen[p.k]??=Math.random()<.85});
- if(!danger(p,p.x,p.y,seen))return false;
- const safe=[0,1,2,3].filter(d=>{const x=p.x+D[d][0],y=p.y+D[d][1];return x>=0&&y>=0&&x<9&&y<9&&!at(x,y)&&!danger(p,x,y,seen)});
+ const risk=(x,y)=>body(p,x,y).some(([a,b])=>danger(p,a,b,seen));
+ if(!risk(p.x,p.y))return false;
+ const safe=[0,1,2,3].filter(d=>{const x=p.x+D[d][0],y=p.y+D[d][1];return x>=0&&y>=0&&x+W(p)<=9&&y<9&&body(p,x,y).every(([a,b])=>!at(a,b)||at(a,b)===p)&&!risk(x,y)});
  if(safe.length){move(p,safe[Math.random()*safe.length|0]);p.wait=Math.max(p.wait,.3)}
  return true}
 function cpu(p){
- if(p.ammo){for(const q of P){if(q==p||q.hp<=0||(q.x!=p.x&&q.y!=p.y))continue;
-  if(Math.random()<.35)return shoot(p,q.x==p.x?(q.y<p.y?0:3):(q.x<p.x?1:2))}}
+ if(p.ammo){for(const q of P){const col=body(q).some(c=>c[0]==p.x);
+  if(q==p||q.hp<=0||(!col&&q.y!=p.y))continue;
+  if(Math.random()<.35)return shoot(p,col?(q.y<p.y?0:3):(q.x<p.x?1:2))}}
  const far=q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y),near=a=>[...a].sort((m,n)=>far(m)-far(n))[0];
  const t=p.ammo?near(P.filter(q=>q!=p&&q.hp>0)):near(SP.map(([x,y])=>({x,y}))),o=[];
  if(!t)return;
  if(t.y<p.y)o.push(0);if(t.x<p.x)o.push(1);if(t.x>p.x)o.push(2);if(t.y>p.y)o.push(3);
  const d=o.length&&Math.random()<.75?o[Math.random()*o.length|0]:Math.random()*4|0;
- if(!danger(p,p.x+D[d][0],p.y+D[d][1],pies))move(p,d)}
+ if(!body(p,p.x+D[d][0],p.y+D[d][1]).some(([a,b])=>danger(p,a,b,pies)))move(p,d)}
 function step(b){
  let x=b.x+D[b.d][0],y=b.y+D[b.d][1];
  if(x<0||y<0||x>8||y>8){if(!b.bounce)return false;b.bounce=false;b.self=true;b.d=3-b.d;x=b.x+D[b.d][0];y=b.y+D[b.d][1]}
@@ -126,19 +129,19 @@ function draw(){
  for(let x=0;x<9;x++)for(let y=0;y<9;y++){g.fillStyle=isSP(x,y)?'#ffd23f':(x+y)%2?'#bfe8a8':'#d3f2bd';g.fillRect(x*S,y*S,S,S)}
  for(const s of SP)pie(s[0]*S+25,s[1]*S+28,12);
  g.textAlign='center';
- for(const p of P){if(p.hp<=0)continue;const col={h:p.h,s:'#ffd5b0',e:'#222',c:p.c,w:'#fff'},X=p.x*S+9,Y=p.y*S+9;
-  if(p.k==me){g.strokeStyle='#e53935';g.lineWidth=4;g.strokeRect(p.x*S+2,p.y*S+2,46,46)}
-  art[p.a].forEach((row,j)=>[...row].forEach((ch,i)=>{if(col[ch]){g.fillStyle=col[ch];g.fillRect(X+i*4,Y+j*4,4,4)}}));
+ for(const p of P){if(p.hp<=0)continue;const col={h:p.h,s:'#ffd5b0',e:'#222',c:p.c,w:'#fff'},w=W(p),mid=p.x*S+w*S/2,px=w==2?9:4,X=mid-px*4,Y=p.y*S+9;
+  if(p.k==me){g.strokeStyle='#e53935';g.lineWidth=4;g.strokeRect(p.x*S+2,p.y*S+2,w*S-4,46)}
+  art[p.a].forEach((row,j)=>[...row].forEach((ch,i)=>{if(col[ch]){g.fillStyle=col[ch];g.fillRect(X+i*px,Y+j*4,px,4)}}));
   if(p.stun>0){g.fillStyle='#fffdf0';g.fillRect(X+2,Y+6,26,14);g.fillRect(X+8,Y+18,8,9)}
-  g.font='bold 15px sans-serif';g.lineWidth=3;g.strokeStyle='#fff';g.strokeText('♥'.repeat(p.hp),p.x*S+25,p.y*S+13);g.fillStyle='#e0004d';g.fillText('♥'.repeat(p.hp),p.x*S+25,p.y*S+13);g.font='bold 11px sans-serif';
-  g.font='bold 13px sans-serif';g.fillStyle='#222';g.fillText(p.n+' '+'●'.repeat(p.ammo),p.x*S+25,p.y*S+48,50)}
+  g.font='bold 15px sans-serif';g.lineWidth=3;g.strokeStyle='#fff';g.strokeText('♥'.repeat(p.hp),mid,p.y*S+13);g.fillStyle='#e0004d';g.fillText('♥'.repeat(p.hp),mid,p.y*S+13);g.font='bold 11px sans-serif';
+  g.font='bold 13px sans-serif';g.fillStyle='#222';g.fillText(p.n+' '+'●'.repeat(p.ammo),mid,p.y*S+48,w*S)}
  for(const b of pies){const x=b.x*S+25,y=b.y*S+25,[dx,dy]=D[b.d];
   const dot=(px,py,q,c)=>{g.fillStyle=c;g.beginPath();g.arc(px,py,q,0,7);g.fill()};
   if(b.o==1){[['#e8321e',34,8],['#ff7a1a',22,11],['#ff9d1f',8,19],['#ffe14d',2,15]].forEach(([c,k,q])=>dot(x-dx*k,y-dy*k,q,c))}
   if(b.o==3){['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa'].forEach((c,i)=>dot(x,y,23-i*2,c))}
   if(b.big){const cx=x+(dx*S+(dx?0:b.side*S))/2,cy=y+(dy*S+(dy?0:b.side*S))/2;dot(cx,cy,48,'rgba(127,224,255,.75)');pie(cx,cy,36,'#0096c7')}else pie(x,y,11)}
  const p=P[me];
- $('hud').innerHTML=`経過${Math.floor(time)}秒　${p.n}：パイ${p.ammo}/${p.max}<br>${me==4&&p.thrown%2?'次は巨大パイ':''}`}
+ $('hud').innerHTML=`経過${Math.floor(time)}秒　${p.n}：パイ${p.ammo}/${p.max}<br>${me==4&&p.thrown%3==2?'次は巨大パイ':''}`}
 function end(){on=false;clearInterval(timer);
  const key=p=>p.hp>0?1e9+p.hp*100+p.score:p.out,no=p=>1+P.filter(q=>key(q)>key(p)).length;
  g.fillStyle='rgba(32,22,56,.93)';g.fillRect(0,0,450,450);g.textAlign='left';g.font='bold 26px sans-serif';g.fillStyle='#ffd23f';g.fillText('順位表',40,60);
