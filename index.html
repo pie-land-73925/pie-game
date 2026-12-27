@@ -72,17 +72,17 @@ const art={
  bowl:['..hhhh..','.hhhhhh.','hhhhhhhh','hsessesh','.ssssss.','..cwwc..','.ccwwcc.','..c..c..']};
 const C=[
  {n:'3センチ',a:'bob',h:'#4a2c20',c:'#ff7aa8',hp:4,max:2,info:'ハート♥が4つ（ほかの人より1つ多い）'},
- {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが2.5倍速い'},
+ {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが1.6倍速い'},
  {n:'3メートル',a:'long',h:'#7a4a2c',c:'#35b36b',hp:3,max:3,info:'パイを3個まで持てる（ほかの人より1個多い）'},
  {n:'中2',a:'short',h:'#222',c:'#555b66',hp:3,max:1,info:'当てるとハートを2つ削る。ただしパイは1個まで'},
- {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'3回に1回、4マス分（2×2）の巨大パイを投げる。ただし体が横2マス分で当たりやすい'}];
+ {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'3回に1回、4マス分（2×2）の巨大パイを投げる'}];
 const SP=[[4,4],[2,2],[6,2],[2,6],[6,6]],isSP=(x,y)=>SP.some(s=>s[0]==x&&s[1]==y);
 let net=null,fx=[],P=[],pies=[],me=0,time=0,on=false,timer;
-const W=p=>p.k==4?2:1,body=(p,x=p.x,y=p.y)=>W(p)==2?[[x,y],[x+1,y]]:[[x,y]];
+const W=p=>1,body=(p,x=p.x,y=p.y)=>W(p)==2?[[x,y],[x+1,y]]:[[x,y]];
 const at=(x,y)=>P.find(p=>p.hp>0&&p.y==y&&x>=p.x&&x<p.x+W(p));
 let duel=false;
 function start(i,g){const two=g!=null,types=two?(duel?[i,g]:[i,g,...[0,1,2,3,4].filter(k=>k!=i&&k!=g).slice(0,3)]):duel?[i,Math.random()*5|0]:[0,1,2,3,4];me=two||duel?0:i;const homes=duel?[[4,0]]:[[0,0],[8,0],[0,8],[8,8]];
- P=types.map((k,id)=>{const c=C[k],[x,y]=id==me?[4,8]:homes.shift();return{...c,n:(duel||two)&&id&&k==i?c.n+'②':c.n,id,k,x:k==4?Math.min(x,7):x,y,ammo:0,score:0,stun:0,wait:.6,thrown:0,out:0}});
+ P=types.map((k,id)=>{const c=C[k],[x,y]=id==me?[4,8]:homes.shift();return{...c,n:(duel||two)&&id&&k==i?c.n+'②':c.n,id,k,x,y,ammo:0,score:0,stun:0,wait:.6,thrown:0,out:0}});
  pies=[];fx=[];time=0;on=true;$('select').hidden=true;$('game').hidden=false;$('again').hidden=true;$('share').hidden=true;
  clearInterval(timer);timer=setInterval(tick,20);draw()}
 C.forEach((c,i)=>{const b=document.createElement('button');b.style.borderColor=c.c;b.innerHTML=`${c.n}　<span style="display:inline;color:#e0004d">${'♥'.repeat(c.hp)}</span>　パイ${'●'.repeat(c.max)}<small>${c.info}</small>`;b.onclick=()=>choose(i);$('select').append(b)});
@@ -95,7 +95,7 @@ function move(p,d){const x=p.x+D[d][0],y=p.y+D[d][1];
  p.x=x;p.y=y;if(body(p).some(([a,b])=>isSP(a,b)))p.ammo=p.max}
 function shoot(p,d){if(!on||p.hp<=0||p.stun>0||!p.ammo)return;p.ammo--;p.thrown++;
  const big=p.k==4&&p.thrown%3==0,side=(d==0||d==3?p.x:p.y)<8?1:-1;
- pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.id,t:0,iv:p.k==1?.2/2.5:(p.k==3||big)?.18:.2,big,side})}
+ pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.id,t:0,iv:p.k==1?.2/1.6:(p.k==3||big)?.18:.2,big,side})}
 function input(fn,d){if(!on)return;if(net&&!net.host){net.ref.child('i').push((fn===move?'m':'s')+d);return}fn(P[me],d);draw()}
 function danger(p,x,y,list){return list.some(b=>{const c={...b};
  for(let i=0;i<6;i++){if(c.o!=p.id&&cells(c).some(q=>q[0]==x&&q[1]==y))return true;if(!step(c))break}return false})}
