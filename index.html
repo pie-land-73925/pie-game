@@ -95,7 +95,7 @@ function move(p,d){const x=p.x+D[d][0],y=p.y+D[d][1];
  p.x=x;p.y=y;if(body(p).some(([a,b])=>isSP(a,b)))p.ammo=p.max}
 function shoot(p,d){if(!on||p.hp<=0||p.stun>0||!p.ammo)return;p.ammo--;p.thrown++;
  const big=p.k==4&&p.thrown%3==0,side=(d==0||d==3?p.x:p.y)<8?1:-1;
- pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.id,t:0,iv:p.k==1?.2/1.6:(p.k==3||big)?.18:.2,big,side})}
+ pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.id,t:0,iv:p.k==1?.17/1.6:.17,big,side})}
 function input(fn,d){if(!on)return;if(net&&!net.host){net.ref.child('i').push((fn===move?'m':'s')+d);return}fn(P[me],d);draw()}
 function danger(p,x,y,list){return list.some(b=>{const c={...b};
  for(let i=0;i<6;i++){if(c.o!=p.id&&cells(c).some(q=>q[0]==x&&q[1]==y))return true;if(!step(c))break}return false})}
