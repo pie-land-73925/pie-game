@@ -107,15 +107,24 @@ function dodge(p){
  if(safe.length){move(p,safe[Math.random()*safe.length|0]);p.wait=Math.max(p.wait,.3)}
  return true}
 function cpu(p){
- if(p.ammo){for(const q of P){const col=body(q).some(c=>c[0]==p.x);
-  if(q==p||q.hp<=0||(!col&&q.y!=p.y))continue;
-  if(Math.random()<.35)return shoot(p,col?(q.y<p.y?0:3):(q.x<p.x?1:2))}}
- const far=q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y),near=a=>[...a].sort((m,n)=>far(m)-far(n))[0];
- const t=p.ammo?near(P.filter(q=>q!=p&&q.hp>0)):near(SP.map(([x,y])=>({x,y}))),o=[];
- if(!t)return;
- if(t.y<p.y)o.push(0);if(t.x<p.x)o.push(1);if(t.x>p.x)o.push(2);if(t.y>p.y)o.push(3);
- const d=o.length&&Math.random()<.75?o[Math.random()*o.length|0]:Math.random()*4|0;
- if(!body(p,p.x+D[d][0],p.y+D[d][1]).some(([a,b])=>danger(p,a,b,pies)))move(p,d)}
+ const foes=P.filter(q=>q!=p&&q.hp>0);if(!foes.length)return;
+ const dist=(q,x=p.x,y=p.y)=>Math.abs(q.x-x)+Math.abs(q.y-y),t=[...foes].sort((a,b)=>dist(a)-dist(b))[0];
+ // 自分のパイが飛んでいる間は次を投げない。無敵が切れる前に届く相手も狙わない
+ if(p.ammo&&!pies.some(b=>b.o==p.id)){
+  for(const q of foes){const col=body(q).some(c=>c[0]==p.x);
+   if((!col&&q.y!=p.y)||q.stun>dist(q)*.18)continue;
+   if(Math.random()<.45)return shoot(p,col?(q.y<p.y?0:3):(q.x<p.x?1:2))}
+  // ときどき、まっすぐ並んでいなくても牽制で投げる
+  if(t.stun<=0&&Math.random()<.12){const dx=t.x-p.x,dy=t.y-p.y;return shoot(p,Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?0:3))}}
+ // パイがなければ補給へ。あれば3〜5マス離れて縦か横をそろえる
+ const score=(x,y)=>{const r=Math.random()*1.6;
+  if(!p.ammo)return r-Math.min(...SP.map(([a,b])=>Math.abs(a-x)+Math.abs(b-y)));
+  const d=dist(t,x,y);return r-Math.min(Math.abs(t.x-x),Math.abs(t.y-y))-Math.max(0,3-d)*1.5-Math.max(0,d-5)*.7};
+ let best=null,top=score(p.x,p.y)-.4;
+ for(let d=0;d<4;d++){const x=p.x+D[d][0],y=p.y+D[d][1];
+  if(x<0||y<0||x+W(p)>9||y>8||body(p,x,y).some(([a,b])=>(at(a,b)&&at(a,b)!==p)||danger(p,a,b,pies)))continue;
+  const v=score(x,y);if(v>top){top=v;best=d}}
+ if(best!=null)move(p,best)}
 function step(b){
  let x=b.x+D[b.d][0],y=b.y+D[b.d][1];
  if(x<0||y<0||x>8||y>8){if(!b.bounce)return false;b.bounce=false;b.self=true;b.d=3-b.d;x=b.x+D[b.d][0];y=b.y+D[b.d][1]}
