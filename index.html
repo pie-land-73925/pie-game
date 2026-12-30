@@ -71,9 +71,9 @@ const art={
  short:['........','..hhhh..','.hhhhhh.','.sessese','..ssss..','..cwwc..','.ccwwcc.','..c..c..'],
  bowl:['..hhhh..','.hhhhhh.','hhhhhhhh','hsessesh','.ssssss.','..cwwc..','.ccwwcc.','..c..c..']};
 const C=[
- {n:'3センチ',a:'bob',h:'#4a2c20',c:'#ff7aa8',hp:4,max:2,info:'ハート♥が4つ（ほかの人より1つ多い）'},
+ {n:'3センチ',a:'bob',h:'#4a2c20',c:'#ff7aa8',hp:4,max:2,info:'ハートが4つ。40秒ごとに1回復（最大4）'},
  {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが1.6倍速い'},
- {n:'3メートル',a:'long',h:'#7a4a2c',c:'#35b36b',hp:3,max:4,info:'2方向に同時投げ（押した方向と、その右回り90°）。1回で2個使う'},
+ {n:'3メートル',a:'long',h:'#7a4a2c',c:'#35b36b',hp:3,max:2,info:'9秒ごとに2秒間の無敵（金色のバリア）'},
  {n:'中2',a:'short',h:'#222',c:'#555b66',hp:3,max:1,info:'当てるとハートを2つ削る。ただしパイは1個まで'},
  {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'3回に1回、4マス分（2×2）の巨大パイを投げる'}];
 const SPD=[1,1.6,1,1,1];
@@ -94,10 +94,9 @@ $('again').onclick=()=>{leave();$('game').hidden=true;$('select').hidden=false};
 function move(p,d){const x=p.x+D[d][0],y=p.y+D[d][1];
  if(!on||p.hp<=0||p.stun>0||x<0||y<0||x+W(p)>9||y>8||body(p,x,y).some(([a,b])=>at(a,b)&&at(a,b)!==p))return;
  p.x=x;p.y=y;if(body(p).some(([a,b])=>isSP(a,b)))p.ammo=p.max}
-function throwOne(p,d){if(!on||p.hp<=0||p.stun>0||!p.ammo)return;p.ammo--;p.thrown++;
+function shoot(p,d){if(!on||p.hp<=0||p.stun>0||!p.ammo)return;p.ammo--;p.thrown++;
  const big=p.k==4&&p.thrown%3==0,side=(d==0||d==3?p.x:p.y)<8?1:-1;
  pies.push({x:d==2?p.x+W(p)-1:p.x,y:p.y,d,o:p.id,t:0,iv:p.k<5?.17/SPD[p.k]:.17,big,side})}
-function shoot(p,d){throwOne(p,d);if(p.k==2)throwOne(p,[2,0,3,1][d])}
 function input(fn,d){if(!on)return;if(net&&!net.host){net.ref.child('i').push((fn===move?'m':'s')+d);return}fn(P[me],d);draw()}
 function danger(p,x,y,list){return list.some(b=>{const c={...b};
  for(let i=0;i<6;i++){if(c.o!=p.id&&cells(c).some(q=>q[0]==x&&q[1]==y))return true;if(!step(c))break}return false})}
@@ -114,7 +113,7 @@ function cpu(p){
  // 自分のパイが飛んでいる間は次を投げない。無敵が切れる前に届く相手も狙わない
  if(p.ammo&&!pies.some(b=>b.o==p.id)){
   for(const q of foes){const col=body(q).some(c=>c[0]==p.x);
-   if((!col&&q.y!=p.y)||q.stun>dist(q)*.18)continue;
+   if((!col&&q.y!=p.y)||q.stun>dist(q)*.18||inv(q))continue;
    if(Math.random()<.45)return shoot(p,col?(q.y<p.y?0:3):(q.x<p.x?1:2))}
   // ときどき、まっすぐ並んでいなくても牽制で投げる
   if(t.stun<=0&&Math.random()<.12){const dx=t.x-p.x,dy=t.y-p.y;return shoot(p,Math.abs(dx)>Math.abs(dy)?(dx<0?1:2):(dy<0?0:3))}}
@@ -133,11 +132,13 @@ function step(b){
  b.x=x;b.y=y;return true}
 function cells(b){if(!b.big)return[[b.x,b.y]];const [dx,dy]=D[b.d],out=[];
  for(let i=0;i<2;i++)for(let j=0;j<2;j++)out.push([b.x+dx*i+(dx?0:b.side*j),b.y+dy*i+(dy?0:b.side*j)]);return out}
+const inv=p=>p.k==2&&time>=9&&time%9<2;
 function hit(b){const hs=cells(b).map(([x,y])=>at(x,y)).filter(h=>h&&h.id!=b.o);
- for(const h of hs)if(h.stun<=0){h.stun=1;h.hp=Math.max(0,h.hp-(P[b.o].k==3?2:1));if(!h.hp)h.out=time;fx.push({x:(h.x+(W(h)-1)/2)*S+25,y:h.y*S+25,t:0,out:!h.hp,c:h.c});P[b.o].score++}
+ for(const h of hs)if(h.stun<=0&&!inv(h)){h.stun=1;h.hp=Math.max(0,h.hp-(P[b.o].k==3?2:1));if(!h.hp)h.out=time;fx.push({x:(h.x+(W(h)-1)/2)*S+25,y:h.y*S+25,t:0,out:!h.hp,c:h.c});P[b.o].score++}
  return hs.length>0}
 function tick(){
  time+=.02;
+ if(Math.floor(time/40)>Math.floor((time-.02)/40))for(const p of P)if(p.k==0&&p.hp>0&&p.hp<4){p.hp++;fx.push({x:p.x*S+25,y:p.y*S+25,t:0,heal:true,c:'#2e9e4f'})}
  fx=fx.filter(f=>(f.t+=.02)<(f.out?.8:.5));
  for(const p of P)for(const [k,v] of [['rx','x'],['ry','y']]){p[k]??=p[v];p[k]+=Math.max(-.2,Math.min(.2,p[v]-p[k]))}
  pies=pies.filter(b=>{b.t+=.02;if(b.t>=b.iv){b.t-=b.iv;if(!step(b))return false}return !hit(b)});
@@ -153,6 +154,9 @@ function draw(){
   if(p.id==me){g.strokeStyle='#e53935';g.lineWidth=4;g.strokeRect((p.rx??p.x)*S+2,(p.ry??p.y)*S+2,w*S-4,46)}
   art[p.a].forEach((row,j)=>[...row].forEach((ch,i)=>{if(col[ch]){g.fillStyle=col[ch];g.fillRect(X+i*px,Y+j*4,px,4)}}));
   if(p.stun>0){g.fillStyle='#fffdf0';g.fillRect(X+2,Y+6,26,14);g.fillRect(X+8,Y+18,8,9)}
+  if(inv(p)){const cx=(p.rx??p.x)*S+25,cy=(p.ry??p.y)*S+25,k=Math.sin(time*12);
+   g.fillStyle='rgba(255,215,0,.35)';g.strokeStyle='#ffb300';g.lineWidth=5;g.beginPath();g.arc(cx,cy,27+k*3,0,7);g.fill();g.stroke();
+   for(let i=0;i<6;i++){const a=time*4+i*1.047;g.fillStyle=i%2?'#fff':'#ff9800';g.fillRect(cx+Math.cos(a)*30-4,cy+Math.sin(a)*30-4,8,8)}}
   g.font='bold 15px sans-serif';g.lineWidth=3;g.strokeStyle='#fff';g.strokeText('♥'.repeat(p.hp),mid,(p.ry??p.y)*S+13);g.fillStyle='#e0004d';g.fillText('♥'.repeat(p.hp),mid,(p.ry??p.y)*S+13);g.font='bold 11px sans-serif';
   g.font='bold 13px sans-serif';g.fillStyle='#222';g.fillText((p.u||p.n)+' '+'●'.repeat(p.ammo),mid,(p.ry??p.y)*S+48,w*S)}
  for(const b of pies){const [dx,dy]=D[b.d],f=Math.min(1,b.t/b.iv),x=(b.x+dx*f)*S+25,y=(b.y+dy*f)*S+25;
@@ -165,9 +169,9 @@ function draw(){
    for(let i=0;i<10;i++){const a=i*.628,q=8+k*48;g.fillStyle=i%2?f.c:'#fff';g.fillRect(f.x+Math.cos(a)*q-5,f.y+Math.sin(a)*q-5,10*(1-k)+3,10*(1-k)+3)}
    g.strokeStyle=f.c;g.lineWidth=4;g.beginPath();g.arc(f.x,f.y,10+k*30,0,7);g.stroke()}
   g.font='bold 17px sans-serif';g.lineWidth=4;g.strokeStyle='#fff';g.fillStyle='#e0004d';
-  const word=f.out?'退場':'HIT!',ty=Math.max(18,f.y-10-f.t*20);g.strokeText(word,f.x,ty);g.fillText(word,f.x,ty);g.globalAlpha=1}
+  if(f.heal)g.fillStyle='#1b8a3a';const word=f.heal?'♥回復':f.out?'退場':'HIT!',ty=Math.max(18,f.y-10-f.t*20);g.strokeText(word,f.x,ty);g.fillText(word,f.x,ty);g.globalAlpha=1}
  const p=P[me];
- $('hud').innerHTML=`経過${Math.floor(time)}秒　${p.n}：パイ${p.ammo}/${p.max}<br>${p.k==4&&p.thrown%3==2?'次は巨大パイ':''}`}
+ $('hud').innerHTML=`経過${Math.floor(time)}秒　${p.n}：パイ${p.ammo}/${p.max}<br>${p.k==2?(inv(p)?'★無敵中！':'無敵まで'+Math.ceil(9-time%9)+'秒'):p.k==4&&p.thrown%3==2?'次は巨大パイ':''}`}
 function end(){on=false;clearInterval(timer);
  const key=p=>p.hp>0?1e9+p.hp*100+p.score:p.out,no=p=>1+P.filter(q=>key(q)>key(p)).length;
  g.fillStyle='rgba(32,22,56,.93)';g.fillRect(0,0,450,450);g.textAlign='left';g.font='bold 26px sans-serif';g.fillStyle='#ffd23f';g.fillText('順位表',40,60);
