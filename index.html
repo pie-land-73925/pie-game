@@ -73,7 +73,7 @@ const art={
 const C=[
  {n:'3センチ',a:'bob',h:'#4a2c20',c:'#ff7aa8',hp:4,max:2,info:'ハートが4つ。40秒ごとに1回復（最大4）'},
  {n:'親分',a:'long',h:'#1d1512',c:'#3f8ee8',hp:3,max:2,info:'パイが1.6倍速い'},
- {n:'3メートル',a:'long',h:'#7a4a2c',c:'#35b36b',hp:3,max:2,info:'9秒ごとに2秒間の無敵（金色のバリア）'},
+ {n:'3メートル',a:'long',h:'#7a4a2c',c:'#35b36b',hp:3,max:2,info:'16秒ごとに4秒間の無敵（金色のバリア）'},
  {n:'中2',a:'short',h:'#222',c:'#555b66',hp:3,max:1,info:'当てるとハートを2つ削る。ただしパイは1個まで'},
  {n:'黒豚',a:'bowl',h:'#111',c:'#8a5a2b',hp:3,max:2,info:'3回に1回、4マス分（2×2）の巨大パイを投げる'}];
 const SPD=[1,1.6,1,1,1];
@@ -132,7 +132,7 @@ function step(b){
  b.x=x;b.y=y;return true}
 function cells(b){if(!b.big)return[[b.x,b.y]];const [dx,dy]=D[b.d],out=[];
  for(let i=0;i<2;i++)for(let j=0;j<2;j++)out.push([b.x+dx*i+(dx?0:b.side*j),b.y+dy*i+(dy?0:b.side*j)]);return out}
-const inv=p=>p.k==2&&time>=9&&time%9<2;
+const inv=p=>p.k==2&&time>=16&&time%16<4;
 function hit(b){const hs=cells(b).map(([x,y])=>at(x,y)).filter(h=>h&&h.id!=b.o);
  for(const h of hs)if(h.stun<=0&&!inv(h)){h.stun=1;h.hp=Math.max(0,h.hp-(P[b.o].k==3?2:1));if(!h.hp)h.out=time;fx.push({x:(h.x+(W(h)-1)/2)*S+25,y:h.y*S+25,t:0,out:!h.hp,c:h.c});P[b.o].score++}
  return hs.length>0}
@@ -171,7 +171,7 @@ function draw(){
   g.font='bold 17px sans-serif';g.lineWidth=4;g.strokeStyle='#fff';g.fillStyle='#e0004d';
   if(f.heal)g.fillStyle='#1b8a3a';const word=f.heal?'♥回復':f.out?'退場':'HIT!',ty=Math.max(18,f.y-10-f.t*20);g.strokeText(word,f.x,ty);g.fillText(word,f.x,ty);g.globalAlpha=1}
  const p=P[me];
- $('hud').innerHTML=`経過${Math.floor(time)}秒　${p.n}：パイ${p.ammo}/${p.max}<br>${p.k==2?(inv(p)?'★無敵中！':'無敵まで'+Math.ceil(9-time%9)+'秒'):p.k==4&&p.thrown%3==2?'次は巨大パイ':''}`}
+ $('hud').innerHTML=`経過${Math.floor(time)}秒　${p.n}：パイ${p.ammo}/${p.max}<br>${p.k==2?(inv(p)?'★無敵中！':'無敵まで'+Math.ceil(16-time%16)+'秒'):p.k==4&&p.thrown%3==2?'次は巨大パイ':''}`}
 function end(){on=false;clearInterval(timer);
  const key=p=>p.hp>0?1e9+p.hp*100+p.score:p.out,no=p=>1+P.filter(q=>key(q)>key(p)).length;
  g.fillStyle='rgba(32,22,56,.93)';g.fillRect(0,0,450,450);g.textAlign='left';g.font='bold 26px sans-serif';g.fillStyle='#ffd23f';g.fillText('順位表',40,60);
