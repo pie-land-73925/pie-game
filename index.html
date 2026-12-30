@@ -84,6 +84,7 @@ const at=(x,y)=>P.find(p=>p.hp>0&&p.y==y&&x>=p.x&&x<p.x+W(p));
 let duel=false;
 function start(i,g){const two=g!=null,types=two?(duel?[i,g]:[i,g,...[0,1,2,3,4].filter(k=>k!=i&&k!=g).slice(0,3)]):duel?[i,Math.random()*5|0]:[0,1,2,3,4];me=two||duel?0:i;const homes=duel?[[4,0]]:[[0,0],[8,0],[0,8],[8,8]];
  P=types.map((k,id)=>{const c=C[k],[x,y]=id==me?[4,8]:homes.shift();return{...c,n:(duel||two)&&id&&k==i?c.n+'②':c.n,id,k,x,y,ammo:0,score:0,stun:0,wait:.6,thrown:0,out:0}});
+ const free=[...Array(81).keys()];for(const p of P){const c=free.splice(Math.random()*free.length|0,1)[0];p.x=c%9;p.y=c/9|0}
  pies=[];fx=[];time=0;on=true;$('select').hidden=true;$('game').hidden=false;$('again').hidden=true;$('share').hidden=true;
  clearInterval(timer);timer=setInterval(tick,20);draw()}
 C.forEach((c,i)=>{const b=document.createElement('button');b.style.borderColor=c.c;b.innerHTML=`${c.n}<span style="display:block;font-size:.85rem">ライフ<span style="display:inline;color:#e0004d">${'♥'.repeat(c.hp)}</span>　持てるパイ${'●'.repeat(c.max)}　速さ×${SPD[i].toFixed(1)}</span><small>${c.info}</small>`;b.onclick=()=>choose(i);$('select').append(b)});
@@ -235,7 +236,7 @@ function begin(n,h,g){
 function send(over){if(!net||!net.host)return;
  net.ref.child('s').set(JSON.stringify({p:P.map(p=>[p.x,p.y,p.hp,p.ammo,p.stun,p.score,p.thrown,p.out]),b:pies.map(b=>[b.x,b.y,b.d,b.o,b.t,b.iv,b.big?1:0,b.side]),f:fx,t:time,o:over?1:0})).catch(()=>{})}
 function apply(s){if(!on)return;
- s.p.forEach((a,i)=>{const p=P[i];[p.x,p.y,p.hp,p.ammo,p.stun,p.score,p.thrown,p.out]=a});
+ s.p.forEach((a,i)=>{const p=P[i];[p.x,p.y,p.hp,p.ammo,p.stun,p.score,p.thrown,p.out]=a;if(!time){p.rx=p.x;p.ry=p.y}});
  pies=s.b.map(([x,y,d,o,t,iv,big,side])=>({x,y,d,o,t,iv,big,side}));fx=s.f;time=s.t;
  if(s.o){fx=[];draw();end()}}
 const end0=end;end=()=>{end0();if(net&&net.host){clearInterval(net.timer);send(1)}};
